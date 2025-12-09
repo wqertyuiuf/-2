@@ -1,0 +1,336 @@
+#2задание
+from typing import List, Tuple, Deque
+from collections import deque
+
+
+class Graph:
+    """Класс для работы с неориентированными графами."""
+    
+    def __init__(self, vertices: int) -> None:
+        """
+        Инициализирует граф с заданным количеством вершин.
+        
+        Args:
+            vertices: Количество вершин в графе (0-based)
+        """
+        self.n = vertices  # Количество вершин
+        
+        # 1. матрица смежности
+        self.adj_matrix: List[List[int]] = [[0] * vertices for _ in range(vertices)]
+        
+        # 2. список смежностей 
+        self.adj_list: List[List[int]] = [[] for _ in range(vertices)]
+    
+    def add_edge(self, u: int, v: int) -> None:
+        """
+        Добавляет неориентированное ребро между вершинами u и v.
+        
+        Args:
+            u: Первая вершина (0-based индекс)
+            v: Вторая вершина (0-based индекс)
+        """
+        if u < 0 or u >= self.n or v < 0 or v >= self.n:
+            print(f"Ошибка: Вершины {u} или {v} вне диапазона 0-{self.n-1}")
+            return
+        
+        if u == v:
+            print("Ошибка: Петли (ребра из вершины в себя) не поддерживаются")
+            return
+        
+        # Добавление в матрицу смежности
+        if self.adj_matrix[u][v] == 0:
+            self.adj_matrix[u][v] = 1
+            self.adj_matrix[v][u] = 1
+        
+        # Добавление в список смежностей
+        if v not in self.adj_list[u]:
+            self.adj_list[u].append(v)
+        if u not in self.adj_list[v]:
+            self.adj_list[v].append(u)
+    
+    def print_adj_matrix(self) -> None:
+        """Выводит матрицу смежности в читаемом формате."""
+        print("\n" + "=" * 50)
+        print("МАТРИЦА СМЕЖНОСТИ")
+        print("=" * 50)
+        
+        # Заголовок с номерами вершин
+        print("    " + " ".join(f"{i:2}" for i in range(self.n)))
+        print("   " + "-" * (3 * self.n))
+        
+        # матрица
+        for i in range(self.n):
+            print(f"{i:2} |", end=" ")
+            for j in range(self.n):
+                print(f"{self.adj_matrix[i][j]}", end="  ")
+            print()
+    
+    def print_adj_list(self) -> None:
+        """Выводит список смежностей."""
+        print("\n" + "=" * 50)
+        print("СПИСОК СМЕЖНОСТЕЙ")
+        print("=" * 50)
+        
+        for i in range(self.n):
+            neighbors = sorted(self.adj_list[i])
+            print(f"  Вершина {i}: {neighbors}")
+    
+    def is_connected(self) -> bool:
+        """
+        Проверяет, является ли граф связным.
+        
+        Returns:
+            True если граф связный, иначе False
+        """
+        if self.n == 0:
+            return True
+        
+        # Массив посещенных вершин
+        visited = [False] * self.n
+        
+        # BFS из вершины 0
+        queue = deque([0])
+        visited[0] = True
+        visited_count = 1
+        
+        while queue:
+            vertex = queue.popleft()
+            
+            for neighbor in self.adj_list[vertex]:
+                if not visited[neighbor]:
+                    visited[neighbor] = True
+                    queue.append(neighbor)
+                    visited_count += 1
+        
+        # Граф связный, если посетили все вершины
+        return visited_count == self.n
+    
+    def find_connected_components(self) -> List[List[int]]:
+        """
+        Находит все компоненты связности графа.
+        
+        Returns:
+            Список компонент связности (каждая компонента - список вершин)
+        """
+        visited = [False] * self.n
+        components = []
+        
+        for vertex in range(self.n):
+            if not visited[vertex]:
+                # Начинаем новую компоненту связности
+                component = []
+                stack = [vertex]
+                visited[vertex] = True
+                
+                # DFS для нахождения всех вершин в компоненте
+                while stack:
+                    v = stack.pop()
+                    component.append(v)
+                    
+                    for neighbor in self.adj_list[v]:
+                        if not visited[neighbor]:
+                            visited[neighbor] = True
+                            stack.append(neighbor)
+                
+                components.append(sorted(component))
+        
+        return components
+    
+    def calculate_degrees(self) -> List[int]:
+        """
+        Вычисляет степени всех вершин графа.
+        
+        Returns:
+            Список степеней вершин (degree[i] = степень вершины i)
+        """
+        degrees = []
+        
+        # Способ 1: По матрице смежности (сумма строки)
+        print("\nРасчет степеней вершин по матрице смежности:")
+        for i in range(self.n):
+            degree = sum(self.adj_matrix[i])
+            degrees.append(degree)
+            print(f"  Вершина {i}: сумма строки = {degree}")
+        
+        # Способ 2: По списку смежностей (длина списка)
+        print("\nПроверка по списку смежностей:")
+        for i in range(self.n):
+            degree_from_list = len(self.adj_list[i])
+            print(f"  Вершина {i}: длина списка смежностей = {degree_from_list}")
+        
+        return degrees
+    
+    def analyze_degrees(self) -> Tuple[List[int], Tuple[int, int], Tuple[int, int]]:
+        """
+        Анализирует степени вершин: находит min и max степень.
+        
+        Returns:
+            Кортеж: (degrees, (min_degree, min_vertex), (max_degree, max_vertex))
+        """
+        degrees = self.calculate_degrees()
+        
+        min_degree = float('inf')
+        max_degree = -1
+        min_vertex = -1
+        max_vertex = -1
+        
+        for i, degree in enumerate(degrees):
+            if degree < min_degree:
+                min_degree = degree
+                min_vertex = i
+            if degree > max_degree:
+                max_degree = degree
+                max_vertex = i
+        
+        return degrees, (min_degree, min_vertex), (max_degree, max_vertex)
+    
+    def bfs_traversal(self, start_vertex: int = 0) -> List[int]:
+        """
+        Выполняет обход графа в ширину (BFS).
+        
+        Args:
+            start_vertex: Начальная вершина для обхода
+            
+        Returns:
+            Список вершин в порядке обхода
+        """
+        if start_vertex < 0 or start_vertex >= self.n:
+            print(f"Ошибка: Вершина {start_vertex} вне диапазона")
+            return []
+        
+        visited = [False] * self.n
+        result = []
+        queue = deque([start_vertex])
+        visited[start_vertex] = True
+        
+        print(f"\nBFS обход начиная с вершины {start_vertex}:")
+        
+        while queue:
+            vertex = queue.popleft()
+            result.append(vertex)
+            print(f"  Посещаем вершину {vertex}")
+            
+            # Добавляем соседей в очередь
+            neighbors = sorted(self.adj_list[vertex])
+            for neighbor in neighbors:
+                if not visited[neighbor]:
+                    visited[neighbor] = True
+                    queue.append(neighbor)
+                    print(f"    Добавляем в очередь: {neighbor}")
+        
+        return result
+
+# ДЕМОНСТРЦИОННЫЕ ПРИМЕРЫ
+def create_example_graph_1() -> Graph:
+    """Создает пример связного графа."""
+    print("\n" + "=" * 60)
+    print("ПРИМЕР 1: СВЯЗНЫЙ ГРАФ")
+    print("=" * 60)
+    
+    g = Graph(6)
+    print("Создаем граф с 6 вершинами")
+    
+    # Добавляем ребра
+    edges = [(0, 1), (0, 2), (1, 2), (1, 3), (2, 4), (3, 4), (4, 5)]
+    
+    print("Добавляем ребра:")
+    for u, v in edges:
+        g.add_edge(u, v)
+        print(f"  Ребро ({u}-{v})")
+    
+    return g
+
+
+def create_example_graph_2() -> Graph:
+    """Создает пример несвязного графа с тремя компонентами."""
+    print("\n" + "=" * 60)
+    print("ПРИМЕР 2: НЕСВЯЗНЫЙ ГРАФ (3 компоненты связности)")
+    print("=" * 60)
+    
+    g = Graph(8)
+    print("Создаем граф с 8 вершинами")
+    
+    # Компонента 1: вершины 0, 1, 2 (треугольник)
+    edges1 = [(0, 1), (1, 2), (2, 0)]
+    
+    # Компонента 2: вершины 3, 4, 5 (цепочка)
+    edges2 = [(3, 4), (4, 5)]
+    
+    # Компонента 3: вершины 6, 7 (одно ребро)
+    edges3 = [(6, 7)]
+    
+    all_edges = edges1 + edges2 + edges3
+    
+    print("Добавляем ребра (три несвязные компоненты):")
+    for u, v in all_edges:
+        g.add_edge(u, v)
+        print(f"  Ребро ({u}-{v})")
+    
+    return g
+
+
+def analyze_graph(g: Graph) -> None:
+    """Проводит полный анализ графа."""
+    g.print_adj_matrix()
+    g.print_adj_list()
+    
+    is_connected = g.is_connected()
+    print(f"\n" + "=" * 50)
+    print("АНАЛИЗ СВЯЗНОСТИ")
+    print("=" * 50)
+    print(f"Граф связный: {'ДА' if is_connected else 'НЕТ'}")
+    
+    components = g.find_connected_components()
+    print(f"\nКОМПОНЕНТЫ СВЯЗНОСТИ: {len(components)} компонента(ы)")
+    for i, comp in enumerate(components):
+        print(f"  Компонента {i+1}: {comp} (вершин: {len(comp)})")
+    
+    print("\n" + "=" * 50)
+    print("СТЕПЕНИ ВЕРШИН")
+    print("=" * 50)
+    
+    degrees, (min_deg, min_v), (max_deg, max_v) = g.analyze_degrees()
+    
+    print(f"\nМинимальная степень: {min_deg} (вершина {min_v})")
+    print(f"Максимальная степень: {max_deg} (вершина {max_v})")
+    
+    print("\n" + "=" * 50)
+    print("BFS ОБХОД ГРАФА")
+    print("=" * 50)
+    
+    if g.n > 0:
+        bfs_result = g.bfs_traversal(0)
+        print(f"\nПорядок обхода BFS: {bfs_result}")
+
+
+def main() -> None:
+    """Основная функция."""
+    print("ЛАБОРАТОРНАЯ РАБОТА №2: ГРАФЫ")
+    print("=" * 60)
+    print("Задание 2: Работа с неориентированными графами")
+    print("  - Матрица смежности")
+    print("  - Список смежностей")
+    print("  - Проверка связности")
+    print("  - Компоненты связности")
+    print("  - Степени вершин\n")
+    
+    # Пример 1: Связный граф
+    graph1 = create_example_graph_1()
+    analyze_graph(graph1)
+    
+    # Пример 2: Несвязный граф
+    graph2 = create_example_graph_2()
+    analyze_graph(graph2)
+    
+    print("\n" + "=" * 60)
+    print("ВЫВОДЫ:")
+    print("=" * 60)
+    print("1. Матрица смежности занимает O(V²) памяти")
+    print("2. Список смежностей занимает O(V + E) памяти")
+    print("3. Для разреженных графов список смежностей эффективнее")
+    print("4. BFS/DFS позволяют проверять связность за O(V + E)")
+    print("5. Степень вершины = количество инцидентных ребер")
+
+
+if __name__ == "__main__":
+    main()
