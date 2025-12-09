@@ -1,0 +1,379 @@
+from collections import deque
+from typing import List, Tuple, Optional
+
+
+def read_input() -> Tuple[int, int, List[str], Tuple[int, int], Tuple[int, int]]:
+    """
+    Читает входные данные для задачи о лабиринте.
+    
+    Returns:
+        Кортеж (n, m, maze, start, finish)
+        n - количество строк
+        m - количество столбцов
+        maze - лабиринт в виде списка строк
+        start - координаты входа (row, col)
+        finish - координаты выхода (row, col)
+    """
+    # размеры лабиринта
+    n, m = map(int, input().split())
+    
+    maze = []
+    start = None
+    finish = None
+    
+    # лабиринт построчно
+    for i in range(n):
+        row = input().strip()
+        if len(row) != m:
+            raise ValueError(f"Строка {i+1} должна содержать ровно {m} символов")
+        
+        maze.append(row)
+        
+        # Ищем вход 'S' и выход 'F'
+        for j in range(m):
+            if row[j] == 'S':
+                start = (i, j)
+            elif row[j] == 'F':
+                finish = (i, j)
+    
+    return n, m, maze, start, finish
+
+
+def is_valid_cell(row: int, col: int, n: int, m: int, maze: List[str]) -> bool:
+    """
+    Проверяет, является ли клетка допустимой для перемещения.
+    
+    Args:
+        row: Номер строки
+        col: Номер столбца
+        n: Количество строк в лабиринте
+        m: Количество столбцов в лабиринте
+        maze: Лабиринт
+    
+    Returns:
+        True, если клетка внутри границ и не является стеной
+    """
+    return 0 <= row < n and 0 <= col < m and maze[row][col] != '#'
+
+
+def solve_maze_bfs(
+    n: int, 
+    m: int, 
+    maze: List[str], 
+    start: Tuple[int, int], 
+    finish: Tuple[int, int]
+) -> Tuple[Optional[int], Optional[str]]:
+    """
+    Находит кратчайший путь в лабиринте с использованием BFS.
+    
+    Args:
+        n: Количество строк
+        m: Количество столбцов
+        maze: Лабиринт
+        start: Начальная позиция
+        finish: Конечная позиция
+    
+    Returns:
+        Кортеж (длина_пути, путь) или (None, None) если путь не найден
+    """
+    # Проверяем, что найдены вход и выход
+    if start is None:
+        print("Ошибка: Не найден вход в лабиринт (S)")
+        return None, None
+    if finish is None:
+        print("Ошибка: Не найден выход из лабиринта (F)")
+        return None, None
+    
+    # Направления движения: (смещение_по_строкам, смещение_по_столбцам, символ_направления)
+    directions = [
+        (-1, 0, 'U'),  # Вверх
+        (1, 0, 'D'),   # Вниз
+        (0, -1, 'L'),  # Влево
+        (0, 1, 'R')    # Вправо
+    ]
+    
+    # Массив для отслеживания посещенных клеток
+    visited = [[False] * m for _ in range(n)]
+    
+    # Массив для хранения предыдущей клетки и направления движения от нее
+    # parent[row][col] = (prev_row, prev_col, direction_from_prev)
+    parent = [[None] * m for _ in range(n)]
+    
+    # Очередь для BFS: (row, col, distance)
+    queue = deque()
+    
+    # Начинаем с стартовой позиции
+    start_row, start_col = start
+    queue.append((start_row, start_col, 0))
+    visited[start_row][start_col] = True
+    
+    # Основной цикл BFS
+    while queue:
+        current_row, current_col, distance = queue.popleft()
+        
+        # Если достигли выхода
+        if (current_row, current_col) == finish:
+            # Восстанавливаем путь
+            path = []
+            r, c = current_row, current_col
+            
+            # Идем от финиша к старту по цепочке parent
+            while (r, c) != start:
+                prev_r, prev_c, direction = parent[r][c]
+                path.append(direction)
+                r, c = prev_r, prev_c
+            
+            # Разворачиваем путь, так как мы шли от финиша к старту
+            path.reverse()
+            return distance, ''.join(path)
+        
+        # Проверяем все возможные направления движения
+        for dr, dc, direction in directions:
+            new_row, new_col = current_row + dr, current_col + dc
+            
+            # Проверяем, можно ли перейти в новую клетку
+            if is_valid_cell(new_row, new_col, n, m, maze) and not visited[new_row][new_col]:
+                visited[new_row][new_col] = True
+                parent[new_row][new_col] = (current_row, current_col, direction)
+                queue.append((new_row, new_col, distance + 1))
+    
+    # Если очередь опустела и не нашли выход
+    return None, None
+
+
+def solve_maze_with_details() -> None:
+    """
+    Решает задачу о лабиринте с выводом подробной информации о ходе решения.
+    """
+    print("=" * 60)
+    print("РЕШЕНИЕ ЗАДАЧИ О ЛАБИРИНТЕ")
+    print("=" * 60)
+    print()
+    
+    try:
+        # Чтение входных данных
+        print("Введите размер лабиринта (n m):")
+        n, m, maze, start, finish = read_input()
+        
+        print(f"\nРазмер лабиринта: {n}×{m}")
+        print("Лабиринт:")
+        for i, row in enumerate(maze):
+            print(f"  {row}")
+        
+        print(f"\nВход (S): {start}")
+        print(f"Выход (F): {finish}")
+        
+        # Решение задачи
+        print("\n" + "=" * 60)
+        print("ПОИСК КРАТЧАЙШЕГО ПУТИ")
+        print("=" * 60)
+        
+        result = solve_maze_bfs(n, m, maze, start, finish)
+        
+        print("\nРЕЗУЛЬТАТ:")
+        print("-" * 40)
+        
+        if result[0] is None:
+            print("-1")
+            print("\nОбъяснение: Путь от входа к выходу не существует.")
+            print("Возможные причины:")
+            print("1. Выход окружен стенами")
+            print("2. Нет соединяющего пути между входом и выходом")
+            print("3. Вход или выход заблокированы")
+        else:
+            distance, path = result
+            print(f"Кратчайшее расстояние: {distance} шагов")
+            print(f"Путь: {path}")
+            
+            # Визуализация пути
+            print("\n" + "=" * 60)
+            print("ВИЗУАЛИЗАЦИЯ ПУТИ")
+            print("=" * 60)
+            print("Обозначения: S - старт, F - финиш, · - путь, # - стена")
+            print()
+            
+            # Создаем копию лабиринта для визуализации пути
+            visualized = [list(row) for row in maze]
+            
+            # Восстанавливаем путь на карте
+            if path:
+                r, c = start
+                for move in path:
+                    if move == 'U':
+                        r -= 1
+                    elif move == 'D':
+                        r += 1
+                    elif move == 'L':
+                        c -= 1
+                    elif move == 'R':
+                        c += 1
+                    
+                    # Отмечаем путь (кроме старта и финиша)
+                    if visualized[r][c] not in ['S', 'F']:
+                        visualized[r][c] = '·'
+            
+            # Выводим визуализированный лабиринт
+            for row in visualized:
+                print('  ' + ''.join(row))
+        
+        # Объяснение алгоритма
+        print("\n" + "=" * 60)
+        print("АЛГОРИТМ РЕШЕНИЯ ПО ШАГАМ")
+        print("=" * 60)
+        print("1. Чтение входных данных")
+        print("   - Размер лабиринта n×m")
+        print("   - Сам лабиринт (строки с символами)")
+        print("   - Поиск позиций S (старт) и F (финиш)")
+        print()
+        print("2. Инициализация BFS (поиска в ширину)")
+        print("   - Создаем очередь для обхода клеток")
+        print("   - Массив visited для отслеживания посещенных клеток")
+        print("   - Массив parent для восстановления пути")
+        print("   - Направления движения: U, D, L, R")
+        print()
+        print("3. Основной цикл BFS:")
+        print("   а. Извлекаем текущую клетку из очереди")
+        print("   б. Если это клетка F - ВЫХОД НАЙДЕН")
+        print("   в. Для каждого направления (U, D, L, R):")
+        print("      - Вычисляем координаты новой клетки")
+        print("      - Проверяем: в границах ли? не стена? не посещена?")
+        print("      - Если все OK: отмечаем посещенной, запоминаем родителя, добавляем в очередь")
+        print()
+        print("4. Восстановление пути (если найден):")
+        print("   - Идем от финиша к старту по массиву parent")
+        print("   - Собираем направления движения в обратном порядке")
+        print("   - Разворачиваем путь (от старта к финишу)")
+        print()
+        print("5. Вывод результата:")
+        print("   - Если путь не найден: -1")
+        print("   - Если найден: длина пути и сам путь")
+        
+    except ValueError as e:
+        print(f"\nОшибка ввода: {e}")
+        print("Проверьте формат входных данных.")
+    except Exception as e:
+        print(f"\nНеожиданная ошибка: {e}")
+
+
+def solve_maze_simple() -> None:
+    """
+    Упрощенная версия решения задачи (только ввод-вывод без подробностей).
+    Используется для автоматической проверки.
+    """
+    try:
+        n, m, maze, start, finish = read_input()
+        
+        if start is None or finish is None:
+            print("-1")
+            return
+        
+        result = solve_maze_bfs(n, m, maze, start, finish)
+        
+        if result[0] is None:
+            print("-1")
+        else:
+            distance, path = result
+            print(distance)
+            print(path)
+            
+    except Exception:
+        print("-1")
+
+
+def run_example() -> None:
+    """
+    Запускает пример решения лабиринта.
+    """
+    print("ПРИМЕР ЛАБИРИНТА:")
+    print("Входные данные:")
+    print("5 7")
+    print("#######")
+    print("#S...#.")
+    print("#.#.#..")
+    print("#..#F#.")
+    print("#######")
+    
+    print("\nОжидаемый результат:")
+    print("8")
+    print("DDRRRRDD")
+    
+    print("\n" + "=" * 60)
+    print("РЕШЕНИЕ ПРИМЕРА:")
+    print("=" * 60)
+    
+    # Пример лабиринта
+    example_input = """5 7
+#######
+#S...#.
+#.#.#..
+#..#F#.
+#######
+"""
+    
+    # Имитируем ввод
+    import io
+    import sys
+    
+    # Сохраняем оригинальный stdin
+    original_stdin = sys.stdin
+    
+    try:
+        # Устанавливаем наш пример как stdin
+        sys.stdin = io.StringIO(example_input)
+        
+        n, m, maze, start, finish = read_input()
+        
+        print(f"Размер: {n}×{m}")
+        print("Лабиринт:")
+        for row in maze:
+            print(f"  {row}")
+        
+        print(f"\nСтарт: {start}, Финиш: {finish}")
+        
+        # Решаем
+        distance, path = solve_maze_bfs(n, m, maze, start, finish)
+        
+        print("\nРезультат:")
+        if distance is None:
+            print("-1")
+        else:
+            print(distance)
+            print(path)
+            
+    finally:
+        # Восстанавливаем оригинальный stdin
+        sys.stdin = original_stdin
+
+
+def main() -> None:
+    """
+    Главная функция с меню выбора режима работы.
+    """
+    print("ЗАДАНИЕ 3: ПОИСК КРАТЧАЙШЕГО ПУТИ В ЛАБИРИНТЕ")
+    print("=" * 60)
+    
+    while True:
+        print("\nВыберите режим работы:")
+        print("1. Решить задачу с подробным объяснением")
+        print("2. Просто решить задачу (только ввод-вывод)")
+        print("3. Запустить пример из условия")
+        print("4. Выход")
+        
+        choice = input("Ваш выбор (1-4): ").strip()
+        
+        if choice == '1':
+            solve_maze_with_details()
+        elif choice == '2':
+            print("\nВведите данные лабиринта:")
+            solve_maze_simple()
+        elif choice == '3':
+            run_example()
+        elif choice == '4':
+            print("Выход из программы.")
+            break
+        else:
+            print("Неверный выбор. Попробуйте снова.")
+
+
+if __name__ == "__main__":
+    main()
