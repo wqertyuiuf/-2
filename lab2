@@ -1,0 +1,516 @@
+import sys
+from typing import List, Optional
+
+# 1. СТЕК (LIFO)
+
+class Stack:
+    MAX_SIZE = 20
+    MIN_VALUE = 0
+    MAX_VALUE = 100
+    
+    def __init__(self) -> None:
+        self.__array: List[float] = [0.0] * self.MAX_SIZE
+        self.__top: int = -1  # -1 означает пустой стек
+    
+    def push(self, x: float) -> bool:
+        """
+        добавляет элемент на вершину стека.
+        
+        Args:
+            x: Добавляемое значение
+            
+        Returns:
+            True если успешно, False при ошибке
+        """
+        # Проверка диапазона значения
+        if x <= self.MIN_VALUE or x >= self.MAX_VALUE:
+            print(f"Ошибка: Значение должно быть в диапазоне {self.MIN_VALUE} < x < {self.MAX_VALUE}")
+            return False
+        
+        # Проверка переполнения
+        if self.__top >= self.MAX_SIZE - 1:
+            print("Ошибка: Стек переполнен (максимум 20 элементов)")
+            return False
+        
+        # Добавление элемента
+        self.__top += 1
+        self.__array[self.__top] = x
+        return True
+    
+    def pop(self) -> Optional[float]:
+        """
+        удаляет и возвращает элемент с вершины стека.
+        
+        Returns:
+            Значение элемента или None если стек пуст
+        """
+        if self.__top < 0:
+            print("Ошибка: Стек пуст")
+            return None
+        
+        value = self.__array[self.__top]
+        self.__top -= 1
+        return value
+    
+    def peek(self) -> Optional[float]:
+        """
+        возвращает элемент с вершины стека без удаления.
+        
+        Returns:
+            Значение элемента или None если стек пуст
+        """
+        if self.__top < 0:
+            print("Ошибка: Стек пуст")
+            return None
+        
+        return self.__array[self.__top]
+    
+    def size(self) -> int:
+        """
+        возвращает текущий размер стека.
+        
+        Returns:
+            Количество элементов в стеке
+        """
+        return self.__top + 1
+    
+    def clear(self) -> None:
+        self.__top = -1
+    
+    def is_empty(self) -> bool:
+        """
+        проверяет, пуст ли стек.
+        
+        Returns:
+            True если стек пуст, иначе False
+        """
+        return self.__top < 0
+    
+    def is_full(self) -> bool:
+        """
+        проверяет, заполнен ли стек.
+        
+        Returns:
+            True если стек полон, иначе False
+        """
+        return self.__top >= self.MAX_SIZE - 1
+    
+    def __str__(self) -> str:
+        """возвращает строковое представление стека."""
+        if self.is_empty():
+            return "Стек: [] (пуст)"
+        
+        elements = [str(self.__array[i]) for i in range(self.__top + 1)]
+        return f"Стек (размер={self.size()}, top={self.peek()}): [{' '.join(elements)}]"
+# 2. ОЧЕРЕДЬ (FIFO)
+
+class Queue:
+    MAX_SIZE = 21  # +1 для различия между пустой и полной очередью
+    MIN_VALUE = 0
+    MAX_VALUE = 100
+    
+    def __init__(self) -> None:
+        """Инициализация пустой очереди."""
+        self.__array: List[float] = [0.0] * self.MAX_SIZE
+        self.__front: int = 0  # начало очереди
+        self.__rear: int = 0   # следующее свободное место
+    
+    def enqueue(self, x: float) -> bool:
+        """
+        добавляет элемент в конец очереди.
+        
+        Args:
+            x: Добавляемое значение
+            
+        Returns:
+            True если успешно, False при ошибке
+        """
+        # Проверка диапазона значения
+        if x <= self.MIN_VALUE or x >= self.MAX_VALUE:
+            print(f"Ошибка: Значение должно быть в диапазоне {self.MIN_VALUE} < x < {self.MAX_VALUE}")
+            return False
+        
+        # Проверка переполнения
+        if (self.__rear + 1) % self.MAX_SIZE == self.__front:
+            print("Ошибка: Очередь переполнена (максимум 20 элементов)")
+            return False
+        
+        # Добавление элемента
+        self.__array[self.__rear] = x
+        self.__rear = (self.__rear + 1) % self.MAX_SIZE
+        return True
+    
+    def dequeue(self) -> Optional[float]:
+        """
+        удаляет и возвращает элемент из начала очереди.
+        
+        Returns:
+            Значение элемента или None если очередь пуста
+        """
+        if self.__front == self.__rear:
+            print("Ошибка: Очередь пуста")
+            return None
+        
+        value = self.__array[self.__front]
+        self.__front = (self.__front + 1) % self.MAX_SIZE
+        return value
+    
+    def front(self) -> Optional[float]:
+        """
+        Возвращает элемент из начала очереди без удаления.
+        
+        Returns:
+            Значение элемента или None если очередь пуста
+        """
+        if self.__front == self.__rear:
+            print("Ошибка: Очередь пуста")
+            return None
+        
+        return self.__array[self.__front]
+    
+    def size(self) -> int:
+        """
+        Возвращает текущий размер очереди.
+        
+        Returns:
+            Количество элементов в очереди
+        """
+        if self.__rear >= self.__front:
+            return self.__rear - self.__front
+        else:
+            return self.MAX_SIZE - self.__front + self.__rear
+    
+    def clear(self) -> None:
+        """Очищает очередь."""
+        self.__front = 0
+        self.__rear = 0
+    
+    def is_empty(self) -> bool:
+        """
+        Проверяет, пуста ли очередь.
+        
+        Returns:
+            True если очередь пуста, иначе False
+        """
+        return self.__front == self.__rear
+    
+    def is_full(self) -> bool:
+        """
+        Проверяет, заполнена ли очередь.
+        
+        Returns:
+            True если очередь полна, иначе False
+        """
+        return (self.__rear + 1) % self.MAX_SIZE == self.__front
+    
+    def __str__(self) -> str:
+        """Возвращает строковое представление очереди."""
+        if self.is_empty():
+            return "Очередь: [] (пуста)"
+        
+        elements = []
+        i = self.__front
+        while i != self.__rear:
+            elements.append(str(self.__array[i]))
+            i = (i + 1) % self.MAX_SIZE
+        
+        return f"Очередь (размер={self.size()}, front={self.front()}): [{' '.join(elements)}]"
+
+# 3. МИНИМАЛЬНАЯ ДВОИЧНАЯ КУЧА (min-heap)
+
+class MinHeap:
+    """
+    Реализация минимальной двоичной кучи (min-heap) на статическом массиве.
+    Максимальный размер: 20 элементов.
+    Допустимые значения: 0 < x < 100
+    """
+    
+    MAX_SIZE = 20
+    MIN_VALUE = 0
+    MAX_VALUE = 100
+    
+    def __init__(self) -> None:
+        """Инициализация пустой кучи."""
+        self.__array: List[float] = [0.0] * self.MAX_SIZE
+        self.__size: int = 0
+    
+    def _heapify_up(self, index: int) -> None:
+        """Восстанавливает свойство кучи, просеивая элемент вверх."""
+        while index > 0:
+            parent = (index - 1) // 2
+            if self.__array[index] >= self.__array[parent]:
+                break
+            
+            # Меняем местами с родителем
+            self.__array[index], self.__array[parent] = self.__array[parent], self.__array[index]
+            index = parent
+    
+    def _heapify_down(self, index: int) -> None:
+        """Восстанавливает свойство кучи, просеивая элемент вниз."""
+        while True:
+            left = 2 * index + 1
+            right = 2 * index + 2
+            smallest = index
+            
+            if left < self.__size and self.__array[left] < self.__array[smallest]:
+                smallest = left
+            
+            if right < self.__size and self.__array[right] < self.__array[smallest]:
+                smallest = right
+            
+            if smallest == index:
+                break
+            
+            # Меняем местами с меньшим ребенком
+            self.__array[index], self.__array[smallest] = self.__array[smallest], self.__array[index]
+            index = smallest
+    
+    def insert(self, x: float) -> bool:
+        """
+        Вставляет элемент в кучу.
+        
+        Args:
+            x: Добавляемое значение
+            
+        Returns:
+            True если успешно, False при ошибке
+        """
+        # Проверка диапазона значения
+        if x <= self.MIN_VALUE or x >= self.MAX_VALUE:
+            print(f"Ошибка: Значение должно быть в диапазоне {self.MIN_VALUE} < x < {self.MAX_VALUE}")
+            return False
+        
+        # Проверка переполнения
+        if self.__size >= self.MAX_SIZE:
+            print("Ошибка: Куча переполнена (максимум 20 элементов)")
+            return False
+        
+        # Добавление элемента
+        self.__array[self.__size] = x
+        self._heapify_up(self.__size)
+        self.__size += 1
+        return True
+    
+    def extract_min(self) -> Optional[float]:
+        """
+        Извлекает минимальный элемент из кучи.
+        
+        Returns:
+            Минимальное значение или None если куча пуста
+        """
+        if self.__size == 0:
+            print("Ошибка: Куча пуста")
+            return None
+        
+        # Минимальный элемент всегда в корне (индекс 0)
+        min_value = self.__array[0]
+        
+        # Заменяем корень последним элементом
+        self.__array[0] = self.__array[self.__size - 1]
+        self.__size -= 1
+        
+        # Восстанавливаем свойство кучи
+        if self.__size > 0:
+            self._heapify_down(0)
+        
+        return min_value
+    
+    def get_min(self) -> Optional[float]:
+        """
+        Возвращает минимальный элемент без извлечения.
+        
+        Returns:
+            Минимальное значение или None если куча пуста
+        """
+        if self.__size == 0:
+            print("Ошибка: Куча пуста")
+            return None
+        
+        return self.__array[0]
+    
+    def size(self) -> int:
+        """
+        Возвращает текущий размер кучи.
+        
+        Returns:
+            Количество элементов в куче
+        """
+        return self.__size
+    
+    def clear(self) -> None:
+        """Очищает кучу."""
+        self.__size = 0
+    
+    def is_empty(self) -> bool:
+        """
+        Проверяет, пуста ли куча.
+        
+        Returns:
+            True если куча пуста, иначе False
+        """
+        return self.__size == 0
+    
+    def is_full(self) -> bool:
+        """
+        Проверяет, заполнена ли куча.
+        
+        Returns:
+            True если куча полна, иначе False
+        """
+        return self.__size >= self.MAX_SIZE
+    
+    def __str__(self) -> str:
+        """Возвращает строковое представление кучи."""
+        if self.is_empty():
+            return "Куча: [] (пуста)"
+        
+        elements = [str(self.__array[i]) for i in range(self.__size)]
+        return f"Куча (размер={self.size()}, min={self.get_min()}): [{' '.join(elements)}]"
+
+# ДЕМОНСТРАЦИЯ РАБОТЫ СТРУКТУР ДАННЫХ
+
+def demo_stack() -> None:
+    """Демонстрация работы стека."""
+    print("=" * 60)
+    print("ДЕМОНСТРАЦИЯ СТЕКА (LIFO)")
+    print("=" * 60)
+    
+    stack = Stack()
+    
+    print("1. Добавляем элементы в стек:")
+    test_values = [10.5, 20.3, 30.7, 40.2, 50.9]
+    for val in test_values:
+        if stack.push(val):
+            print(f"   push({val}) - Успешно")
+    
+    print(f"\n2. Текущее состояние стека:")
+    print(f"   {stack}")
+    
+    print(f"\n3. Peek (посмотреть верхний элемент):")
+    print(f"   {stack.peek()}")
+    
+    print(f"\n4. Pop (извлечение элементов в порядке LIFO):")
+    for i in range(3):
+        val = stack.pop()
+        print(f"   pop() -> {val}")
+    
+    print(f"\n5. Состояние после извлечений:")
+    print(f"   {stack}")
+    
+    print(f"\n6. Размер стека: {stack.size()}")
+    
+    print(f"\n7. Попытка добавить недопустимое значение:")
+    stack.push(0)  # Должно вызвать ошибку
+    
+    print(f"\n8. Очистка стека:")
+    stack.clear()
+    print(f"   После clear: {stack}")
+
+
+def demo_queue() -> None:
+    """Демонстрация работы очереди."""
+    print("\n" + "=" * 60)
+    print("ДЕМОНСТРАЦИЯ ОЧЕРЕДИ (FIFO)")
+    print("=" * 60)
+    
+    queue = Queue()
+    
+    print("1. Добавляем элементы в очередь:")
+    test_values = [15.2, 25.4, 35.6, 45.8, 55.1]
+    for val in test_values:
+        if queue.enqueue(val):
+            print(f"   enqueue({val}) - Успешно")
+    
+    print(f"\n2. Текущее состояние очереди:")
+    print(f"   {queue}")
+    
+    print(f"\n3. Front (посмотреть первый элемент):")
+    print(f"   {queue.front()}")
+    
+    print(f"\n4. Dequeue (извлечение элементов в порядке FIFO):")
+    for i in range(3):
+        val = queue.dequeue()
+        print(f"   dequeue() -> {val}")
+    
+    print(f"\n5. Состояние после извлечений:")
+    print(f"   {queue}")
+    
+    print(f"\n6. Размер очереди: {queue.size()}")
+    
+    print(f"\n7. Заполняем очередь до предела:")
+    count = 0
+    for i in range(25):  # Пытаемся добавить 25 элементов
+        if queue.enqueue(i + 1.5):
+            count += 1
+    print(f"   Добавлено элементов: {count}")
+    print(f"   Текущий размер: {queue.size()}")
+    print(f"   Очередь полна: {queue.is_full()}")
+    
+    print(f"\n8. Очистка очереди:")
+    queue.clear()
+    print(f"   После clear: {queue}")
+
+
+def demo_min_heap() -> None:
+    """Демонстрация работы минимальной кучи."""
+    print("\n" + "=" * 60)
+    print("ДЕМОНСТРАЦИЯ МИНИМАЛЬНОЙ КУЧИ (Min-Heap)")
+    print("=" * 60)
+    
+    heap = MinHeap()
+    
+    print("1. Добавляем элементы в кучу:")
+    test_values = [50.0, 30.0, 70.0, 20.0, 40.0, 60.0, 10.0]
+    for val in test_values:
+        if heap.insert(val):
+            print(f"   insert({val}) - Успешно")
+    
+    print(f"\n2. Текущее состояние кучи:")
+    print(f"   {heap}")
+    
+    print(f"\n3. Get_min (минимальный элемент):")
+    print(f"   {heap.get_min()}")
+    
+    print(f"\n4. Extract_min (извлечение минимальных элементов):")
+    for i in range(3):
+        val = heap.extract_min()
+        print(f"   extract_min() -> {val}")
+        print(f"   Куча после извлечения: {heap}")
+    
+    print(f"\n5. Размер кучи: {heap.size()}")
+    
+    print(f"\n6. Вставляем новые элементы:")
+    new_values = [5.0, 25.0, 35.0, 45.0]
+    for val in new_values:
+        heap.insert(val)
+        print(f"   insert({val}) -> min={heap.get_min()}")
+    
+    print(f"\n7. Финальное состояние кучи:")
+    print(f"   {heap}")
+    
+    print(f"\n8. Извлекаем все элементы в отсортированном порядке:")
+    sorted_elements = []
+    while not heap.is_empty():
+        sorted_elements.append(heap.extract_min())
+    print(f"   Отсортированные элементы: {sorted_elements}")
+    print(f"   Куча после извлечений: {heap}")
+
+
+def main() -> None:
+    """Основная функция демонстрации."""
+    print("ЛАБОРАТОРНАЯ РАБОТА №2: СТРУКТУРЫ ДАННЫХ")
+    print("Задание 1: Реализация стека, очереди и минимальной кучи\n")
+    
+    demo_stack()
+    demo_queue()
+    demo_min_heap()
+    
+    print("\n" + "=" * 60)
+    print("ВСЕ СТРУКТУРЫ РЕАЛИЗОВАНЫ НА СТАТИЧЕСКИХ МАССИВАХ")
+    print("Максимальный размер: 20 элементов")
+    print("Допустимые значения: 0 < x < 100")
+    print("=" * 60)
+
+
+if __name__ == "__main__":
+    main()
